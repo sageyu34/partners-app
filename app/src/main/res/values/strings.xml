@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Partners</string>
+    <string name="channel_turns">Your turn and game alerts</string>
+    <string name="channel_keep">Game in progress</string>
+    <string name="keep_title">Partners</string>
+    <string name="keep_text">Game in progress – tap to return</string>
+</resources>
