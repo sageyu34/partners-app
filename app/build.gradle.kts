@@ -11,8 +11,8 @@ android {
         minSdk = 26
         targetSdk = 35
         // Every release needs a higher versionCode than the one before (CI passes it in; see README).
-        versionCode = (System.getenv("VERSION_CODE") ?: "1").toInt()
-        versionName = System.getenv("VERSION_NAME") ?: "1.0"
+        versionCode = (System.getenv("VERSION_CODE") ?: "2").toInt()
+        versionName = System.getenv("VERSION_NAME") ?: "1.1"
 
         // The one link the app wraps. Use the site's direct address here if the short link ever shows an interstitial.
         buildConfigField("String", "START_URL", "\"https://partnersonline.sageyuria.workers.dev\"")
@@ -52,4 +52,11 @@ android {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    // Google sign-in is done natively (Google refuses to show its page inside a WebView); the ID token goes to the page.
+    implementation("androidx.credentials:credentials:1.3.0")
+    implementation("androidx.credentials:credentials-play-services-auth:1.3.0")
+    implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
 }

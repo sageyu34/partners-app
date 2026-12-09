@@ -9,7 +9,8 @@ A very light native shell (plain Java, **no libraries**) around one link: `https
 | Notifications | "Your turn", "New deal", "Game over", "Marble sent home" while the app is in the background. |
 | Haptics | Your phone vibrates when you or your partner lose a marble. |
 | Voice chat | The microphone permission is asked only when you tap the mic in a room; it keeps working with the screen off. |
-| Updates | The app updates itself from your site (see below). |
+| Google sign-in | Done natively with Credential Manager (Google refuses its page inside a WebView); the ID token goes to the page. Needs an Android OAuth client for `online.partners.app` + your signing key's SHA-1 in Google Cloud Console. |
+| Updates | The app updates itself from your site (see below). A release published with `--mandatory` also locks older app versions out (the app reports `PartnersBuild/<versionCode>`). |
 | Stays on the site | Only the short link and the site it redirects to open inside the app; other links open your browser. |
 | Offline | A small "Try again" page instead of a browser error. |
 

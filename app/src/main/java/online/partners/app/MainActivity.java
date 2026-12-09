@@ -17,6 +17,17 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.OutputStream;
 import android.os.Build;
+import android.os.CancellationSignal;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import org.json.JSONObject;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
@@ -108,7 +119,8 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " PartnersApp/1.0");
+        // The site reads PartnersBuild to lock out app versions that are too old.
+        s.setUserAgentString(s.getUserAgentString() + " PartnersApp/" + BuildConfig.VERSION_NAME + " PartnersBuild/" + BuildConfig.VERSION_CODE);
         web.setBackgroundColor(Color.parseColor("#06245C"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         web.setLongClickable(false);
@@ -300,6 +312,46 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Google sign-in: Credential Manager shows Google's own sheet, then the ID token goes to the page (window.partnersGoogleToken). */
+    private void startGoogleSignIn(String webClientId) {
+        try {
+            GetCredentialRequest request = new GetCredentialRequest.Builder()
+                    .addCredentialOption(new GetSignInWithGoogleOption.Builder(webClientId).build())
+                    .build();
+            CredentialManager.create(this).getCredentialAsync(this, request, new CancellationSignal(), this::runOnUiThread,
+                    new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                        @Override
+                        public void onResult(GetCredentialResponse result) {
+                            Credential credential = result.getCredential();
+                            try {
+                                if (credential instanceof CustomCredential
+                                        && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(credential.getType())) {
+                                    deliverGoogleToken(GoogleIdTokenCredential.createFrom(credential.getData()).getIdToken(), null);
+                                } else {
+                                    deliverGoogleToken(null, "Google sign-in gave an unexpected answer. Try again.");
+                                }
+                            } catch (Exception e) {
+                                deliverGoogleToken(null, "Google sign-in failed. Try again.");
+                            }
+                        }
+
+                        @Override
+                        public void onError(GetCredentialException e) {
+                            // Includes the person closing Google's sheet.
+                            deliverGoogleToken(null, "Google sign-in was cancelled or failed.");
+                        }
+                    });
+        } catch (Exception e) {
+            deliverGoogleToken(null, "Google sign-in is not available on this phone.");
+        }
+    }
+
+    private void deliverGoogleToken(String token, String error) {
+        String script = "window.partnersGoogleToken(" + (token == null ? "null" : JSONObject.quote(token)) + ","
+                + (error == null ? "null" : JSONObject.quote(error)) + ")";
+        runOnUiThread(() -> web.evaluateJavascript(script, null));
+    }
+
     private void vibrate(String pattern) {
         try {
             String[] parts = pattern.split(",");
@@ -349,6 +401,12 @@ public class MainActivity extends Activity {
             boolean saved = savePicture(name, base64);
             if (!saved) runOnUiThread(() -> Toast.makeText(MainActivity.this, "Could not save the picture.", Toast.LENGTH_SHORT).show());
             return saved;
+        }
+
+        @JavascriptInterface
+        public void googleSignIn(String webClientId) {
+            // Only the site's own page is ever loaded here, and the id is the public web client id the server checks tokens against.
+            runOnUiThread(() -> startGoogleSignIn(webClientId));
         }
 
         @JavascriptInterface
