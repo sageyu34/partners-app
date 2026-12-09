@@ -35,7 +35,7 @@ jobs:
           echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
           echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
           echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
-      - name: Print SHA -1 Fingerprint background:
+      - name: Print SHA-1 Fingerprint
         if: env.KEYSTORE_BASE64 != ''
         run: |
           keytool -list -v -keystore "$RUNNER_TEMP/partners.jks" -alias "${{ secrets.KEY_ALIAS }}" -storepass "${{ secrets.KEYSTORE_PASSWORD }}"
